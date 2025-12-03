@@ -79,9 +79,11 @@ dtc -I dtb -O dts merged.dtb > /dev/null && echo "Valid"
 |-----------------|----------|--------------|-------|
 | `make_overlay_dts_orin-devkit-r36.py` | AGX Orin DevKit | 4x MAX9296 | R36.x (JetPack 6) |
 | `make_overlay_dts_orin-devkit.py` | AGX Orin DevKit | 4x MAX9296 | R35.x (JetPack 5) |
-| `make_overlay_dts_roscube-orin.py` | RQX-59G | 4x MAX9296 | Orin-based |
+| `make_overlay_dts_roscube-orin.py` | RQX-59G / AFE-R750 | 4x MAX9296 | Orin-based |
 | `make_overlay_dts_roscube.py` | RQX-58G | 4x MAX9296 | Xavier-based |
 | `make_overlay_dts_xavier-devkit.py` | AGX Xavier DevKit | 4x MAX9296 | Legacy |
+
+**Note**: Advantech AFE-R750 uses the same generator as ADLINK RQX-59G (`make_overlay_dts_roscube-orin.py`).
 
 ## Camera Types
 
@@ -169,3 +171,26 @@ dmesg | grep -iE "tier4|isx021|imx490|imx728|max9296"
 3. **Camera probe fails**: Check I2C addresses, deserializer power/reset GPIOs
 4. **Wrong deserializer**: This driver requires MAX9296, not MAX96712
 5. **Module not loading**: Run `sudo dkms status` to verify DKMS build succeeded
+
+## Documentation
+
+- `device_tree_presentation.pptx` - Overview slides covering:
+  - What is Device Tree and how it works (DTS/DTB/DTBO concepts)
+  - C1 (ISX021) camera device tree node hierarchy and data flow pipeline
+  - DTS generation process with code examples
+  - Safe DTB installation steps with extlinux.conf configuration
+
+Tested on Advantech AFE-R750 (Orin-based, use `make_overlay_dts_roscube-orin.py`).
+
+## C1 Camera Data Flow
+
+```
+C1 Camera (ISX021) → MAX9295 Serializer → [GMSL2] → MAX9296 Deserializer → [CSI-2] → NVCSI → VI → /dev/video*
+```
+
+Key device tree nodes for C1:
+- `isx021_*@1a`: Image sensor node (compatible: `nvidia,tier4_isx021`)
+- `max9295_*@42/60`: Serializer node (compatible: `nvidia,tier4_max9295`)
+- `max9296@48`: Deserializer node (compatible: `nvidia,tier4_max9296`)
+- `nvcsi/channel@N`: NVCSI channel configuration
+- `tegra-capture-vi/ports/port@N`: VI port endpoints
